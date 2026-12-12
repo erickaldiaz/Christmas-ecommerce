@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import styled from 'styled-components'
+import { AddressSummary } from '../components/profile/AddressForm.tsx'
 import { useAuth } from '../hooks/useAuth.ts'
 import { ApiError } from '../services/api.ts'
 import { getOrder } from '../services/orders.ts'
@@ -83,6 +84,12 @@ export function OrderDetailPage() {
         <>
           <Meta>{dateFormat.format(new Date(order.createdAt))}</Meta>
           <Status>{STATUS_LABEL[order.status]}</Status>
+          <SectionTitle>Dirección de envío</SectionTitle>
+          {order.shippingAddress.street ? (
+            <AddressSummary address={order.shippingAddress} />
+          ) : (
+            <Empty>Este pedido no tiene dirección cargada.</Empty>
+          )}
           <List>
             {order.items.map((item) => (
               <Item key={item.id}>
@@ -131,6 +138,11 @@ const Title = styled.h1`
 
 const Status = styled.p`
   font-size: 16px;
+  font-weight: 600;
+`
+
+const SectionTitle = styled.h2`
+  font-size: 18px;
   font-weight: 600;
 `
 

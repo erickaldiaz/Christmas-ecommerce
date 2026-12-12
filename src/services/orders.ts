@@ -13,6 +13,13 @@ export type OrderLine = {
   lineTotalCents: number
 }
 
+export type ShippingAddress = {
+  street: string
+  city: string
+  province: string
+  postalCode: string
+}
+
 export type CustomerOrder = {
   id: string
   status: OrderStatus
@@ -20,6 +27,7 @@ export type CustomerOrder = {
   discountCents: number
   totalCents: number
   coupon: { code: string } | null
+  shippingAddress: ShippingAddress
   paymentUrl: string | null
   createdAt: string
   items: OrderLine[]
@@ -55,8 +63,18 @@ export function readOrder(data: unknown): CustomerOrder {
     throw new ApiError(0, INVALID_ORDER)
   }
 
-  const { id, status, subtotalCents, discountCents, totalCents, coupon, paymentUrl, createdAt, items } =
-    data
+  const {
+    id,
+    status,
+    subtotalCents,
+    discountCents,
+    totalCents,
+    coupon,
+    shippingAddress,
+    paymentUrl,
+    createdAt,
+    items,
+  } = data
 
   if (typeof id !== 'string' || id.length === 0 || id.length > 100) {
     throw new ApiError(0, INVALID_ORDER)
@@ -71,6 +89,10 @@ export function readOrder(data: unknown): CustomerOrder {
   }
 
   if (coupon !== null && (!isRecord(coupon) || typeof coupon.code !== 'string')) {
+    throw new ApiError(0, INVALID_ORDER)
+  }
+
+  if (!isAddress(shippingAddress)) {
     throw new ApiError(0, INVALID_ORDER)
   }
 
@@ -93,6 +115,7 @@ export function readOrder(data: unknown): CustomerOrder {
     discountCents,
     totalCents,
     coupon: coupon ? { code: coupon.code } : null,
+    shippingAddress,
     paymentUrl,
     createdAt,
     items: items.map(readLine),
@@ -119,6 +142,19 @@ function readLine(data: unknown): OrderLine {
   }
 
   return { id, productId, productName, quantity, unitPriceCents, lineTotalCents }
+}
+
+function isAddress(value: unknown): value is ShippingAddress {
+  if (!isRecord(value)) {
+    return false
+  }
+
+  return (
+    typeof value.street === 'string' &&
+    typeof value.city === 'string' &&
+    typeof value.province === 'string' &&
+    typeof value.postalCode === 'string'
+  )
 }
 
 function isCents(value: unknown): value is number {

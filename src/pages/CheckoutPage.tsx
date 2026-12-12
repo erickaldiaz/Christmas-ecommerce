@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
+import { AddressForm, AddressSummary } from '../components/profile/AddressForm.tsx'
 import { useAuth } from '../hooks/useAuth.ts'
 import { ApiError } from '../services/api.ts'
 import { getCart } from '../services/cart.ts'
 import type { Cart } from '../services/cart.ts'
 import { getOrder, isSafePaymentUrl, startCheckout } from '../services/checkout.ts'
-import type { CheckoutOrder, OrderStatus } from '../services/checkout.ts'
+import type { OrderStatus } from '../services/checkout.ts'
+import type { CustomerOrder, ShippingAddress } from '../services/orders.ts'
+import { getProfile, updateAddress } from '../services/profile.ts'
 import { formatPrice } from '../utils/formatPrice.ts'
 
 const EMPTY_CART: Cart = {
@@ -31,13 +35,25 @@ const STATUS_COPY: Record<OrderStatus, string> = {
 
 const ORDER_POLL_MS = 4000
 
+const EMPTY_ADDRESS: ShippingAddress = {
+  street: '',
+  city: '',
+  province: '',
+  postalCode: '',
+}
+
 export function CheckoutPage() {
   const { user, ready } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const orderId = params.get('orden')
   const [cart, setCart] = useState<Cart>(EMPTY_CART)
-  const [order, setOrder] = useState<CheckoutOrder | null>(null)
+  const [order, setOrder] = useState<CustomerOrder | null>(null)
+  const [address, setAddress] = useState<ShippingAddress | null>(null)
+  const [draft, setDraft] = useState<ShippingAddress>(EMPTY_ADDRESS)
+  const [editingAddress, setEditingAddress] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const [addressPending, setAddressPending] = useState(false)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -52,13 +68,17 @@ export function CheckoutPage() {
     setError('')
     setOrder(null)
 
-    getCart()
-      .then((nextCart) => {
+    Promise.all([getCart(), getProfile()])
+      .then(([nextCart, profile]) => {
         if (!active) {
           return
         }
 
         setCart(nextCart)
+        setAddress(profile.address)
+        setDraft(profile.address ?? EMPTY_ADDRESS)
+        setEditingAddress(profile.address === null)
+        setConfirmed(false)
         setStatus('ready')
       })
       .catch((caught: unknown) => {
@@ -122,6 +142,24 @@ export function CheckoutPage() {
       window.clearInterval(timer)
     }
   }, [orderId, order?.status])
+
+  async function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setAddressPending(true)
+    setError('')
+
+    try {
+      const profile = await updateAddress(draft)
+      setAddress(profile.address)
+      setDraft(profile.address ?? draft)
+      setEditingAddress(false)
+      setConfirmed(false)
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : 'No pudimos guardar la dirección.')
+    } finally {
+      setAddressPending(false)
+    }
+  }
 
   async function handlePay() {
     setPending(true)
@@ -202,8 +240,47 @@ export function CheckoutPage() {
             <TotalLabel>Total</TotalLabel>
             <TotalValue>{formatPrice(cart.totalCents)}</TotalValue>
           </TotalRow>
+          <SectionTitle>Dirección de envío</SectionTitle>
+          {address && !editingAddress ? (
+            <>
+              <AddressSummary address={address} />
+              <TextButton
+                type="button"
+                onClick={() => {
+                  setDraft(address)
+                  setEditingAddress(true)
+                  setConfirmed(false)
+                }}
+              >
+                Actualizar
+              </TextButton>
+              <ConfirmLabel>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                />
+                Confirmo esta dirección de envío
+              </ConfirmLabel>
+            </>
+          ) : (
+            <>
+              <Note>Guardá la dirección en tu perfil antes de pagar.</Note>
+              <AddressForm
+                value={draft}
+                pending={addressPending}
+                submitLabel="Guardar dirección"
+                onChange={setDraft}
+                onSubmit={(event) => void handleSaveAddress(event)}
+              />
+            </>
+          )}
           <Note>El total sale del servidor. La compra queda pagada cuando la pasarela lo confirma.</Note>
-          <PayButton type="button" disabled={pending} onClick={() => void handlePay()}>
+          <PayButton
+            type="button"
+            disabled={pending || !address || editingAddress || !confirmed}
+            onClick={() => void handlePay()}
+          >
             {pending ? 'Iniciando el pago…' : 'Pagar'}
           </PayButton>
           <ActionLink to="/carrito">Volver al carrito</ActionLink>
@@ -213,7 +290,7 @@ export function CheckoutPage() {
   )
 }
 
-function OrderResult({ order }: { order: CheckoutOrder }) {
+function OrderResult({ order }: { order: CustomerOrder }) {
   const paymentUrl =
     order.status === 'PENDING_PAYMENT' && order.paymentUrl && isSafePaymentUrl(order.paymentUrl)
       ? order.paymentUrl
@@ -223,6 +300,8 @@ function OrderResult({ order }: { order: CheckoutOrder }) {
     <>
       <StatusTitle>{STATUS_TITLE[order.status]}</StatusTitle>
       <Empty>{STATUS_COPY[order.status]}</Empty>
+      <SectionTitle>Dirección de envío</SectionTitle>
+      <AddressSummary address={order.shippingAddress} />
       <TotalRow>
         <TotalLabel>Total</TotalLabel>
         <TotalValue>{formatPrice(order.totalCents)}</TotalValue>
@@ -266,6 +345,32 @@ const Note = styled.p`
   max-width: 460px;
   color: ${({ theme }) => theme.color.muted};
   font-size: 14px;
+`
+
+const SectionTitle = styled.h2`
+  font-size: 18px;
+  font-weight: 600;
+`
+
+const TextButton = styled.button`
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.color.red};
+  font-size: 14px;
+  font-weight: 600;
+
+  &:hover {
+    color: ${({ theme }) => theme.color.redDark};
+  }
+`
+
+const ConfirmLabel = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
 `
 
 const ActionLink = styled(Link)`
