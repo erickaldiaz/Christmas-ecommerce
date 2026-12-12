@@ -4,7 +4,7 @@ import { CHRISTMAS_CATEGORIES } from '../../constants/categories.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
 
 export function StoreLayout() {
-  const { user, logout } = useAuth()
+  const { user, ready, bootError, logout } = useAuth()
   const [params] = useSearchParams()
   const { pathname } = useLocation()
   const activeCategory = params.get('categoria')
@@ -36,20 +36,27 @@ export function StoreLayout() {
           Erizo Noel
         </Logo>
         <Account>
-          {user ? (
+          {ready && user ? (
             <>
               <AccountEmail title={user.email}>{user.email}</AccountEmail>
-              <TextButton type="button" onClick={logout}>
+              <TextButton
+                type="button"
+                onClick={() => {
+                  void logout().catch(() => undefined)
+                }}
+              >
                 Salir
               </TextButton>
             </>
-          ) : (
+          ) : null}
+          {ready && !user ? (
             <>
               <AccountLink to="/ingresar">Ingresar</AccountLink>
               <AccountLink to="/registro">Crear cuenta</AccountLink>
             </>
-          )}
+          ) : null}
         </Account>
+        {bootError ? <BootError role="alert">{bootError}</BootError> : null}
       </Header>
       <CategoryNav aria-label="Categorías de Navidad">
         <CategoryLink to={catalogHref()} $active={onCatalog && !activeCategory}>
@@ -130,6 +137,13 @@ const Stars = styled.span`
   font-family: ${({ theme }) => theme.font.body};
   font-size: 11px;
   letter-spacing: 0.35em;
+`
+
+const BootError = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.color.danger};
+  font-size: 13px;
+  text-align: center;
 `
 
 const Account = styled.div`

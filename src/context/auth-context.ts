@@ -1,11 +1,13 @@
 import { createContext } from 'react'
-import type { AuthResult, Session } from '../types/auth.ts'
+import type { User } from '../services/auth.ts'
 
 export type AuthContextValue = {
-  user: Session | null
-  register: (email: string, password: string) => Promise<AuthResult>
-  login: (email: string, password: string) => Promise<AuthResult>
-  logout: () => void
+  user: User | null
+  ready: boolean
+  bootError: string
+  register: (email: string, password: string) => Promise<User>
+  login: (email: string, password: string) => Promise<User>
+  logout: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

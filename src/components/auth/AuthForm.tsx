@@ -3,20 +3,26 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { useAuth } from '../../hooks/useAuth.ts'
+import { ApiError } from '../../services/api.ts'
 
 type AuthFormProps = {
   mode: 'login' | 'register'
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const { user, login, register } = useAuth()
+  const { user, ready, login, register } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [rateLimited, setRateLimited] = useState(false)
   const isRegister = mode === 'register'
+
+  if (!ready) {
+    return null
+  }
 
   if (user) {
     return <Navigate to="/" replace />
@@ -34,17 +40,34 @@ export function AuthForm({ mode }: AuthFormProps) {
     setPending(true)
 
     try {
-      const result = isRegister ? await register(email, password) : await login(email, password)
-
-      if (!result.ok) {
-        setError(result.message)
-        return
+      if (isRegister) {
+        await register(email, password)
+      } else {
+        await login(email, password)
       }
 
       navigate('/')
+    } catch (caught) {
+      if (caught instanceof ApiError) {
+        setError(caught.message)
+        setRateLimited(caught.status === 429)
+        return
+      }
+
+      throw caught
     } finally {
       setPending(false)
     }
+  }
+
+  function updateEmail(value: string) {
+    setEmail(value)
+    setRateLimited(false)
+  }
+
+  function updatePassword(value: string) {
+    setPassword(value)
+    setRateLimited(false)
   }
 
   return (
@@ -52,7 +75,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       <Title>{isRegister ? 'Creá tu cuenta' : 'Ingresá'}</Title>
       <Subtitle>
         {isRegister
-          ? 'Usá tu email y una contraseña para comprar en la tienda.'
+          ? 'Usá tu email y una contraseña de al menos 8 caracteres.'
           : 'Volvé a entrar con el email y la contraseña de tu cuenta.'}
       </Subtitle>
       <Form onSubmit={handleSubmit}>
@@ -64,7 +87,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => updateEmail(event.target.value)}
             required
           />
         </Field>
@@ -76,7 +99,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             type="password"
             autoComplete={isRegister ? 'new-password' : 'current-password'}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => updatePassword(event.target.value)}
             required
           />
         </Field>
@@ -89,13 +112,16 @@ export function AuthForm({ mode }: AuthFormProps) {
               type="password"
               autoComplete="new-password"
               value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
+              onChange={(event) => {
+                setConfirmation(event.target.value)
+                setRateLimited(false)
+              }}
               required
             />
           </Field>
         ) : null}
         {error ? <ErrorMessage role="alert">{error}</ErrorMessage> : null}
-        <SubmitButton type="submit" disabled={pending}>
+        <SubmitButton type="submit" disabled={pending || rateLimited}>
           {pending
             ? isRegister
               ? 'Creando cuenta…'
