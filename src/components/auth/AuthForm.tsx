@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 import { useAuth } from '../../hooks/useAuth.ts'
 import { ApiError } from '../../services/api.ts'
@@ -12,6 +12,8 @@ type AuthFormProps = {
 export function AuthForm({ mode }: AuthFormProps) {
   const { user, ready, login, register } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const nextPath = safeReturnPath(location.state)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -25,7 +27,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   if (user) {
-    return <Navigate to="/" replace />
+    return <Navigate to={nextPath} replace />
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +48,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         await login(email, password)
       }
 
-      navigate('/')
+      navigate(nextPath)
     } catch (caught) {
       if (caught instanceof ApiError) {
         setError(caught.message)
@@ -134,11 +136,11 @@ export function AuthForm({ mode }: AuthFormProps) {
       <SwitchText>
         {isRegister ? (
           <>
-            ¿Ya tenés cuenta? <SwitchLink to="/ingresar">Ingresar</SwitchLink>
+            ¿Ya tenés cuenta? <SwitchLink to="/ingresar" state={location.state}>Ingresar</SwitchLink>
           </>
         ) : (
           <>
-            ¿No tenés cuenta? <SwitchLink to="/registro">Crear cuenta</SwitchLink>
+            ¿No tenés cuenta? <SwitchLink to="/registro" state={location.state}>Crear cuenta</SwitchLink>
           </>
         )}
       </SwitchText>
@@ -226,3 +228,16 @@ const SwitchLink = styled(Link)`
   color: ${({ theme }) => theme.color.red};
   font-weight: 600;
 `
+
+function safeReturnPath(state: unknown) {
+  if (!state || typeof state !== 'object' || !('from' in state)) {
+    return '/'
+  }
+
+  const from = state.from
+  if (typeof from !== 'string' || !from.startsWith('/') || from.startsWith('//')) {
+    return '/'
+  }
+
+  return from
+}

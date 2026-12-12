@@ -1,9 +1,10 @@
 const PESO_FORMAT = new Intl.NumberFormat('es-AR', {
   style: 'currency',
   currency: 'ARS',
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 })
 
-export function formatPrice(amount: number) {
-  return PESO_FORMAT.format(amount)
+export function formatPrice(cents: number) {
+  return PESO_FORMAT.format(cents / 100)
 }

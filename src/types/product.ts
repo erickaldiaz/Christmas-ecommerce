@@ -16,10 +16,12 @@ export type ProductMotif =
 
 export type Product = {
   id: string
+  slug: string
   name: string
-  category: CategorySlug
-  price: number
+  description: string
+  priceCents: number
   stock: number
-  summary: string
-  motif: ProductMotif
+  imageUrl: string
+  category: CategorySlug
+  categoryLabel: string
 }

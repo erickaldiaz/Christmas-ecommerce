@@ -1,10 +1,10 @@
 export const CHRISTMAS_CATEGORIES = [
-  { name: 'Árboles', slug: 'arboles' },
-  { name: 'Luces', slug: 'luces' },
-  { name: 'Coronas', slug: 'coronas' },
-  { name: 'Adornos', slug: 'adornos' },
-  { name: 'Mesa', slug: 'mesa' },
-  { name: 'Pesebres', slug: 'pesebres' },
+  { name: 'Árboles', slug: 'TREES' },
+  { name: 'Adornos', slug: 'ORNAMENTS' },
+  { name: 'Luces', slug: 'LIGHTS' },
+  { name: 'Decoración', slug: 'DECORATIONS' },
+  { name: 'Regalos', slug: 'GIFTS' },
+  { name: 'Indumentaria', slug: 'APPAREL' },
 ] as const
 
 export type CategorySlug = (typeof CHRISTMAS_CATEGORIES)[number]['slug']

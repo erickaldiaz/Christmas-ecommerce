@@ -1,6 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider.tsx'
 import { StoreLayout } from './components/layout/StoreLayout.tsx'
+import { CartPage } from './pages/CartPage.tsx'
+import { CheckoutPage } from './pages/CheckoutPage.tsx'
 import { CatalogPage } from './pages/CatalogPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
@@ -16,6 +18,8 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/catalogo" element={<CatalogPage />} />
             <Route path="/producto/:productId" element={<ProductPage />} />
+            <Route path="/carrito" element={<CartPage />} />
+            <Route path="/pago" element={<CheckoutPage />} />
             <Route path="/ingresar" element={<LoginPage />} />
             <Route path="/registro" element={<RegisterPage />} />
           </Route>

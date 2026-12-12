@@ -1,27 +1,23 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
-import { findCategory } from '../../constants/categories.ts'
 import type { Product } from '../../types/product.ts'
 import { formatPrice } from '../../utils/formatPrice.ts'
-import { ProductArt } from './ProductArt.tsx'
 
 type ProductCardProps = {
   product: Product
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const category = findCategory(product.category)
+  const stockLabel = product.stock === 1 ? '1 en stock' : `${product.stock} en stock`
 
   return (
-    <Card to={`/producto/${product.id}`}>
-      <ArtFrame>
-        <ProductArt motif={product.motif} label={product.name} />
-      </ArtFrame>
-      <Category>{category?.name}</Category>
+    <Card to={`/producto/${product.slug}`}>
+      <Image src={product.imageUrl} alt={product.name} />
+      <Category>{product.categoryLabel}</Category>
       <Name>{product.name}</Name>
-      <Summary>{product.summary}</Summary>
-      <Price>{formatPrice(product.price)}</Price>
-      <Stock>{product.stock} en stock</Stock>
+      <Summary>{product.description}</Summary>
+      <Price>{formatPrice(product.priceCents)}</Price>
+      <Stock $available={product.stock > 0}>{product.stock > 0 ? stockLabel : 'Sin stock'}</Stock>
     </Card>
   )
 }
@@ -36,16 +32,12 @@ const Card = styled(Link)`
   }
 `
 
-const ArtFrame = styled.div`
-  overflow: hidden;
+const Image = styled.img`
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
   border: 1px solid ${({ theme }) => theme.color.line};
-  line-height: 0;
-
-  svg {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
+  background: ${({ theme }) => theme.color.paper};
 `
 
 const Category = styled.p`
@@ -72,7 +64,7 @@ const Price = styled.p`
   font-weight: 600;
 `
 
-const Stock = styled.p`
-  color: ${({ theme }) => theme.color.pine};
+const Stock = styled.p<{ $available: boolean }>`
+  color: ${({ theme, $available }) => ($available ? theme.color.pine : theme.color.danger)};
   font-size: 13px;
 `
