@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import styled from 'styled-components'
+import { ProductReviews } from '../components/reviews/ProductReviews.tsx'
 import { findCategory } from '../constants/categories.ts'
 import { useAuth } from '../hooks/useAuth.ts'
 import { ApiError } from '../services/api.ts'
@@ -106,6 +107,7 @@ export function ProductPage() {
           <AddToCart product={product} />
         </Info>
       </Layout>
+      <ProductReviews productId={product.slug} />
     </Page>
   )
 }
