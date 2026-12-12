@@ -228,6 +228,7 @@ function OrderResult({ order }: { order: CheckoutOrder }) {
         <TotalValue>{formatPrice(order.totalCents)}</TotalValue>
       </TotalRow>
       {paymentUrl ? <PaymentLink href={paymentUrl}>Continuar al pago</PaymentLink> : null}
+      <ActionLink to="/pedidos">Ver mis pedidos</ActionLink>
       {order.status === 'PAID' ? <ActionLink to="/catalogo">Volver al catálogo</ActionLink> : null}
       {order.status !== 'PAID' ? <ActionLink to="/carrito">Volver al carrito</ActionLink> : null}
     </>

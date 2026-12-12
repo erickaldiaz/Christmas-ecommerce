@@ -36,6 +36,7 @@ export function StoreLayout() {
           Erizo Noel
         </Logo>
         <Account>
+          <AccountLink to="/pedidos">Pedidos</AccountLink>
           <AccountLink to="/carrito">Carrito</AccountLink>
           {ready && user ? (
             <>
